@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { errorMessage } from "../../api/client";
-import PasswordInput from "../../components/login/passwordField";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 
 export default function Login() {
@@ -20,6 +19,16 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    // Clear all fields when switching between login/register
+    setName("");
+    setEmail("");
+    setPassword("");
+    setError("");
+  }, [mode]);
+
+  // setMode("register")
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -102,7 +111,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={mode === "register" ? "At least 8 characters" : "••••••••"}
-                className="w-full rounded-xl h-10 border-2 border-red-500 pl-[10px] text-sm"
+                className="w-full rounded-xl h-10 border-2 border-gray-200 pl-[10px] text-sm"
               />
               <span
                 className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer input-icon"
@@ -114,21 +123,6 @@ export default function Login() {
 
           </div>
 
-          {/* <PasswordInput password={password} setPassword={setPassword} mode={mode} /> */}
-
-          {/* {mode === 'register' && (
-            <div className="field">
-              <label>I'm registering as</label>
-              <div className="role-pick">
-                <div className={`role-opt ${role === 'rider' ? 'selected' : ''}`} onClick={() => setRole('rider')}>
-                  <div className="ic">🧍</div><div className="t">Rider</div><div className="d">Report &amp; track issues</div>
-                </div>
-                <div className={`role-opt ${role === 'staff' ? 'selected' : ''}`} onClick={() => setRole('staff')}>
-                  <div className="ic">🛡️</div><div className="t">Staff</div><div className="d">Review &amp; manage</div>
-                </div>
-              </div>
-            </div>
-          )} */}
 
           <button
             type="submit"

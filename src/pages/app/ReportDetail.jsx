@@ -27,7 +27,7 @@ export default function ReportDetail() {
       const map = {};
       categories.forEach((c) => { map[c.key] = c; });
       setCategoryMap(map);
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -56,7 +56,7 @@ export default function ReportDetail() {
 
   return (
     <>
-      <div className="breadcrumb" style={{ marginTop: 16 }}><Link to="/feed" className="link-plain">← Back to feed</Link></div>
+      <div className="breadcrumb pb-5" style={{ marginTop: 16 }}><Link to="/feed" className="link-plain">← Back to feed</Link></div>
       <div className="card">
         <div className="rcard-top">
           <div className="rcard-cat" style={{ fontSize: 14 }}><span className="swatch" style={{ background: c.color }}></span>{c.icon} {c.label}</div>

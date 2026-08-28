@@ -3,33 +3,25 @@ import { useNavigate } from 'react-router-dom';
 import * as categoriesApi from '../../api/categories';
 import * as linesApi from '../../api/lines';
 import * as reportsApi from '../../api/reports';
-import * as aiApi from '../../api/ai';
 import { errorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import CategoryGrid from '../../components/CategoryGrid';
-import ChatAssistant from '../../components/ChatAssistant';
 
 export default function ReportForm() {
   const navigate = useNavigate();
   const showToast = useToast();
 
-  const [mode, setMode] = useState('form'); // 'form' | 'chat'
   const [categories, setCategories] = useState([]);
   const [categoryMap, setCategoryMap] = useState({});
   const [lines, setLines] = useState([]);
 
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [aiNote, setAiNote] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState('');
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState('medium');
   const [line, setLine] = useState('');
   const [locationLabel, setLocationLabel] = useState('');
-  const [coords, setCoords] = useState(null);
-  const [gpsStatus, setGpsStatus] = useState('Tap GPS to capture your coordinates, or type a location manually.');
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
 
-  const [suggesting, setSuggesting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [dupeCandidates, setDupeCandidates] = useState(null);
   const [pendingPayload, setPendingPayload] = useState(null);
@@ -40,37 +32,18 @@ export default function ReportForm() {
       const map = {};
       categories.forEach((c) => { map[c.key] = c; });
       setCategoryMap(map);
-    }).catch(() => {});
-    linesApi.list().then(({ lines }) => setLines(lines)).catch(() => {});
+    }).catch(() => { });
+    linesApi.list().then(({ lines }) => setLines(lines)).catch(() => { });
   }, []);
 
   function resetForm() {
-    setSelectedCategory(null);
-    setAiNote(null);
+    setSelectedCategory('');
     setDescription('');
     setSeverity('medium');
     setLine('');
     setLocationLabel('');
-    setCoords(null);
-    setGpsStatus('Tap GPS to capture your coordinates, or type a location manually.');
     setPhotoFile(null);
     setPhotoPreview(null);
-  }
-
-  function useGps() {
-    if (!navigator.geolocation) {
-      setGpsStatus('Geolocation not available on this device — enter location manually.');
-      return;
-    }
-    setGpsStatus('Requesting location…');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setGpsStatus(`Captured: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`);
-      },
-      (err) => setGpsStatus(`Could not get GPS location (${err.message}). Enter location manually.`),
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
   }
 
   function handlePhoto(e) {
@@ -82,41 +55,14 @@ export default function ReportForm() {
     reader.readAsDataURL(file);
   }
 
-  async function suggestCategory() {
-    if (description.trim().length < 8) {
-      showToast('Write a bit more first (8+ characters), then try again.');
-      return;
-    }
-    setSuggesting(true);
-    try {
-      const res = await aiApi.suggestCategory(description);
-      setSelectedCategory(res.category);
-      setAiNote(res);
-    } catch (err) {
-      showToast(errorMessage(err));
-    } finally {
-      setSuggesting(false);
-    }
-  }
-
-  function applyDraft(draft) {
-    setDescription(draft.description || '');
-    setSeverity(draft.severity || 'medium');
-    setLocationLabel(draft.locationLabel || '');
-    setSelectedCategory(draft.category || null);
-    setAiNote(null);
-    setMode('form');
-    showToast('Filled in from the assistant — review and submit when ready.');
-  }
-
   function buildLocation() {
-    return { label: locationLabel.trim(), coordinates: coords ? [coords.lng, coords.lat] : undefined };
+    return { label: locationLabel.trim() };
   }
 
   async function handleSubmit() {
     if (!selectedCategory) { showToast('Choose a category first.'); return; }
     if (description.trim().length < 8) { showToast('Add a bit more description (8+ characters).'); return; }
-    if (!locationLabel.trim() && !coords) { showToast('Add a location or use GPS.'); return; }
+    if (!locationLabel.trim()) { showToast('Add a location.'); return; }
 
     const location = buildLocation();
     setSubmitting(true);
@@ -142,7 +88,6 @@ export default function ReportForm() {
     formData.append('severity', severity);
     formData.append('line', line);
     formData.append('location', JSON.stringify(location));
-    if (aiNote) formData.append('aiSuggested', JSON.stringify({ category: aiNote.category, confidence: aiNote.confidence }));
     if (photoFile) formData.append('photo', photoFile);
 
     try {
@@ -171,82 +116,82 @@ export default function ReportForm() {
     <>
       <div className="page-title-row"><div><h1>Report an issue</h1></div></div>
 
-      <div className="chat-toggle-row" style={{ marginTop: 14 }}>
-        <button className={`btn ${mode === 'form' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMode('form')}>Fill the form</button>
-        <button className={`btn ${mode === 'chat' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setMode('chat')}>✨ Chat with the assistant</button>
+      <div className="section">
+        <div className="card">
+          <div className="field">
+            <label htmlFor="descInput">What happened?</label>
+            <textarea
+              id="descInput"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="What did you see? Be specific — location details, how long it's been happening, anything blocking access, etc."
+            />
+          </div>
+        </div>
       </div>
 
-      {mode === 'chat' ? (
-        <ChatAssistant categories={categoryMap} onDraftReady={applyDraft} />
-      ) : (
-        <>
-          <div className="section">
-            <div className="card">
-              <div className="field">
-                <label htmlFor="descInput">What happened?</label>
-                <textarea
-                  id="descInput"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="What did you see? Be specific — location details, how long it's been happening, anything blocking access, etc."
-                />
-              </div>
-              <div className="ai-suggest-row">
-                <button className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={suggestCategory} disabled={suggesting}>
-                  {suggesting ? 'Thinking…' : '✨ Suggest category'}
-                </button>
-              </div>
-              {aiNote && (
-                <div className="ai-suggest-note">
-                  AI suggested <b>{categoryMap[aiNote.category]?.label || aiNote.category}</b> — {aiNote.reason}
-                </div>
-              )}
+      <div className="section">
+        <div className="card">
+          <div className="field">
+            <label htmlFor="categorySelect">Category</label>
+            <select
+              id="categorySelect"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+            >
+              <option value="">Select a category</option>
+              <option value="Traffic">Traffic</option>
+              <option value="Accident">Accident</option>
+              <option value="Fire">Fire</option>
+              <option value="Vehicle">Vehicle</option>
+              {categories.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.icon ? `${c.icon} ` : ''}{c.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="card">
+          <div className="field">
+            <label>Severity</label>
+            <div className="row2">
+              <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                <option value="low">Low — minor inconvenience</option>
+                <option value="medium">Medium — noticeable impact</option>
+                <option value="high">High — safety/access risk</option>
+              </select>
+              <select value={line} onChange={(e) => setLine(e.target.value)}>
+                <option value="">Line / route (optional)</option>
+                {lines.map((l) => <option key={l._id} value={l.name}>{l.name}</option>)}
+                <option value="Other">Other</option>
+              </select>
             </div>
           </div>
-
-          <div className="section">
-            <div className="section-title">Category</div>
-            <CategoryGrid categories={categories} selected={selectedCategory} onSelect={(k) => { setSelectedCategory(k); setAiNote(null); }} />
+          <div className="field">
+            <label htmlFor="locationInput">Location</label>
+            <input
+              id="locationInput"
+              type="text"
+              value={locationLabel}
+              onChange={(e) => setLocationLabel(e.target.value)}
+              placeholder="Station, stop, or landmark"
+            />
           </div>
-
-          <div className="section">
-            <div className="card">
-              <div className="field">
-                <label>Severity</label>
-                <div className="row2">
-                  <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
-                    <option value="low">Low — minor inconvenience</option>
-                    <option value="medium">Medium — noticeable impact</option>
-                    <option value="high">High — safety/access risk</option>
-                  </select>
-                  <select value={line} onChange={(e) => setLine(e.target.value)}>
-                    <option value="">Line / route (optional)</option>
-                    {lines.map((l) => <option key={l._id} value={l.name}>{l.name}</option>)}
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-              </div>
-              <div className="field">
-                <label>Location</label>
-                <div className="loc-row">
-                  <input type="text" value={locationLabel} onChange={(e) => setLocationLabel(e.target.value)} placeholder="Station, stop, or landmark" />
-                  <button className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={useGps}>📍 GPS</button>
-                </div>
-                <div className="helptext">{gpsStatus}</div>
-              </div>
-              <div className="field">
-                <label>Photo (optional)</label>
-                <label className="btn btn-outline btn-block" htmlFor="photoInput" style={{ cursor: 'pointer' }}>📷 Add photo</label>
-                <input type="file" accept="image/*" capture="environment" className="photo-input" id="photoInput" onChange={handlePhoto} />
-                {photoPreview && <div className="photo-preview" style={{ display: 'flex' }}><img src={photoPreview} alt="" /></div>}
-              </div>
-              <button className="btn btn-primary btn-block" onClick={handleSubmit} disabled={submitting}>
-                {submitting ? 'Checking…' : 'Check & submit report'}
-              </button>
-            </div>
+          <div className="field">
+            <label>Photo (optional)</label>
+            <label className="btn btn-outline btn-block" htmlFor="photoInput" style={{ cursor: 'pointer' }}>📷 Add photo</label>
+            <input type="file" accept="image/*" capture="environment" className="photo-input" id="photoInput" onChange={handlePhoto} />
+            {photoPreview && <div className="photo-preview" style={{ display: 'flex' }}><img src={photoPreview} alt="" /></div>}
           </div>
-        </>
-      )}
+          <button className="btn btn-primary btn-block" onClick={handleSubmit} disabled={submitting}>
+            {submitting ? 'Checking…' : 'Check & submit report'}
+          </button>
+        </div>
+      </div>
 
       {dupeCandidates && (
         <div className="modal-backdrop open" onClick={(e) => { if (e.target === e.currentTarget) setDupeCandidates(null); }}>

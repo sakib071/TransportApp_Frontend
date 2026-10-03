@@ -15,17 +15,26 @@ export default function ReportCard({ report, categories, showConfirm, showStaffA
   const idx = STATUS_FLOW.indexOf(report.status);
   const nextStatus = idx >= 0 && idx < STATUS_FLOW.length - 1 ? STATUS_FLOW[idx + 1] : null;
 
-  const canConfirm = showConfirm && report.moderation === 'approved' && !!user;
+  // confirmedBy entries may be raw ObjectId strings or populated user objects,
+  // depending on whether the report was fetched with .populate('confirmedBy').
+  const alreadyConfirmed = !!user && Array.isArray(report.confirmedBy) &&
+    report.confirmedBy.some((entry) => (entry?.id || entry)?.toString() === user.id);
+
+  const canConfirm = showConfirm && report.moderation === 'approved' && user?.role === 'staff';
   const canAdvance = showStaffAdvance && user?.role === 'staff' && report.moderation === 'approved' && nextStatus;
   const canModerate = showModeration && user?.role === 'staff' && report.moderation === 'pending';
   const hasActions = canConfirm || canAdvance || canModerate;
 
   const confirmations = report.confirmations ?? (report.confirmedBy ? report.confirmedBy.length : 0);
 
+  console.log({ canConfirm, alreadyConfirmed, confirmedBy: report.confirmedBy, userId: user?.id });
+  console.log({ moderation: report.moderation, showConfirm })
+  
   async function handleConfirm(e) {
     e.stopPropagation();
+    if (alreadyConfirmed) return;
     try {
-      await reportsApi.confirmReport(report._id);
+      await reportsApi.confirmReport(report.id);
       showToast('Thanks — confirmation added.');
       onChanged && onChanged();
     } catch (err) { showToast(errorMessage(err)); }
@@ -33,7 +42,7 @@ export default function ReportCard({ report, categories, showConfirm, showStaffA
   async function handleAdvance(e) {
     e.stopPropagation();
     try {
-      await reportsApi.updateStatus(report._id, nextStatus);
+      await reportsApi.updateStatus(report.id, nextStatus);
       showToast('Status updated to ' + STATUS_LABEL[nextStatus]);
       onChanged && onChanged();
     } catch (err) { showToast(errorMessage(err)); }
@@ -41,17 +50,17 @@ export default function ReportCard({ report, categories, showConfirm, showStaffA
   async function handleModerate(e, decision) {
     e.stopPropagation();
     try {
-      await reportsApi.moderate(report._id, decision);
+      await reportsApi.moderate(report.id, decision);
       showToast('Report ' + decision);
       onChanged && onChanged();
     } catch (err) { showToast(errorMessage(err)); }
   }
 
   return (
-    <div className="rcard linky" onClick={() => navigate(`/detail/${report._id}`)}>
+    <div className="rcard linky" onClick={() => navigate(`/detail/${report.id}`)}>
       <div className="rcard-top">
         <div className="rcard-cat"><span className="swatch" style={{ background: c.color }}></span>{c.icon} {c.label}</div>
-        <div className="rcard-id">#{report._id.slice(-6)}</div>
+        <div className="rcard-id">#{report.id.slice(-6)}</div>
       </div>
       <div className="rcard-desc">{report.description}</div>
       {report.photo && <img className="rcard-img" src={photoUrl(report.photo)} alt="" />}
@@ -71,7 +80,11 @@ export default function ReportCard({ report, categories, showConfirm, showStaffA
       </div>
       {hasActions && (
         <div className="rcard-actions" onClick={(e) => e.stopPropagation()}>
-          {canConfirm && <button className="btn btn-outline btn-sm" onClick={handleConfirm}>👍 I see this too ({confirmations})</button>}
+          {canConfirm && (
+            <button className="btn btn-outline btn-sm" onClick={handleConfirm} disabled={alreadyConfirmed}>
+              {alreadyConfirmed ? `✓ Confirmed (${confirmations})` : `👍 I see this too (${confirmations})`}
+            </button>
+          )}
           {canAdvance && <button className="btn btn-ghost btn-sm" onClick={handleAdvance}>Mark {STATUS_LABEL[nextStatus]}</button>}
           {canModerate && (
             <>

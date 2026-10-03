@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import * as usersApi from '../../api/users';
 import { errorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -25,7 +25,18 @@ export default function Users() {
     usersApi.list(params).then(({ users }) => setUsers(users)).finally(() => setLoading(false));
   }, [filter]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    const params = {};
+    if (filter === 'rider' || filter === 'staff') params.role = filter;
+    if (filter === 'flagged') params.flagged = 'true';
+
+    usersApi.list(params)
+      .then(({ users }) => { if (!cancelled) setUsers(users); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [filter]);
 
   async function toggleFlag(id, flagged) {
     try {
@@ -36,13 +47,13 @@ export default function Users() {
   }
 
   return (
-    <>
+    <Fragment>
       <div className="page-title-row"><div><h1>Users &amp; staff</h1><div className="sub">Everyone with a LineWatch account.</div></div></div>
       <div className="section" style={{ paddingTop: 12 }}>
         <FilterChips options={FILTERS} active={filter} onChange={setFilter} />
-        <div className="dhead" style={{ gridTemplateColumns: '1.4fr 0.7fr 0.7fr 0.7fr 1fr', fontSize: 10.5, color: 'var(--ink-faint)', fontFamily: 'var(--font-mono)', textTransform: 'uppercase' }}>
+        {/* <div className="dhead" style={{ gridTemplateColumns: '1.4fr 0.7fr 0.7fr 0.7fr 1fr', fontSize: 10.5, color: 'var(--ink-faint)', fontFamily: 'var(--font-mono)', textTransform: 'uppercase' }}>
           <span>Name</span><span>Role</span><span>Reports</span><span>Confirms</span><span>Status</span>
-        </div>
+        </div> */}
         <div className="data-list">
           {!loading && users.length === 0 && <EmptyState icon="🧑" message="No accounts match this filter." />}
           {users.map((u) => (
@@ -54,21 +65,21 @@ export default function Users() {
               <div className="meta" style={{ marginTop: 6 }}>{u.reportsCount} report{u.reportsCount === 1 ? '' : 's'} · {u.confirmationsReceived} confirmation{u.confirmationsReceived === 1 ? '' : 's'} received</div>
               <div className="actions">
                 {u.flagged ? (
-                  <>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                     <span className="pill-flagged">Flagged</span>
                     <button className="btn btn-outline btn-sm" onClick={() => toggleFlag(u.id, false)}>Unflag</button>
-                  </>
+                  </div>
                 ) : (
-                  <>
-                    <span className="pill-active">Active</span>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <span className="pill-active w-full">Active</span>
                     <button className="btn btn-outline btn-sm" onClick={() => toggleFlag(u.id, true)}>Flag account</button>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
           ))}
         </div>
       </div>
-    </>
+    </Fragment>
   );
 }

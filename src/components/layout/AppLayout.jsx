@@ -116,11 +116,11 @@ function Sidebar({ staff, user, onLogout, activeKey }) {
           <div className="side-group-label">Staff tools</div>
           <SideLink to="/admin" icon="📊" label="Dashboard" activeKey={activeKey} />
           <SideLink to="/admin/reports" icon="🗂️" label="Manage reports" activeKey={activeKey} />
-          <SideLink to="/admin/analytics" icon="📈" label="Analytics" activeKey={activeKey} />
+          {/* <SideLink to="/admin/analytics" icon="📈" label="Analytics" activeKey={activeKey} /> */}
           <SideLink to="/admin/broadcast" icon="📣" label="Broadcast" activeKey={activeKey} />
           <SideLink to="/admin/users" icon="🧑" label="Users & staff" activeKey={activeKey} />
           <SideLink to="/admin/routes" icon="🛤️" label="Routes & categories" activeKey={activeKey} />
-          <SideLink to="/admin/audit" icon="🧾" label="Audit log" activeKey={activeKey} />
+          {/* <SideLink to="/admin/audit" icon="🧾" label="Audit log" activeKey={activeKey} /> */}
         </div>
       )}
       <div className="side-group">
@@ -195,7 +195,7 @@ function MoreSheet({ user, staff, onClose, onLogout }) {
               ['/admin/broadcast', '📣', 'Broadcast'],
               ['/admin/users', '🧑', 'Users'],
               ['/admin/routes', '🛤️', 'Routes & cats'],
-              ['/admin/audit', '🧾', 'Audit log']
+              // ['/admin/audit', '🧾', 'Audit log']
             ]}
           />
         )}

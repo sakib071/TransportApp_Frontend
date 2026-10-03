@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -20,15 +20,15 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  useEffect(() => {
-    // Clear all fields when switching between login/register
+  // setMode("register")
+
+  function switchMode(nextMode) {
+    setMode(nextMode);
     setName("");
     setEmail("");
     setPassword("");
     setError("");
-  }, [mode]);
-
-  // setMode("register")
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -143,8 +143,7 @@ export default function Login() {
               New here?{" "}
               <button
                 onClick={() => {
-                  setMode("register");
-                  setError("");
+                  switchMode("register");
                 }}
               >
                 Create an account
@@ -155,8 +154,7 @@ export default function Login() {
               Already have an account?{" "}
               <button
                 onClick={() => {
-                  setMode("login");
-                  setError("");
+                  switchMode("login");
                 }}
               >
                 Log in

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as categoriesApi from '../../api/categories';
-import * as linesApi from '../../api/lines';
+// import * as linesApi from '../../api/lines';
 import * as reportsApi from '../../api/reports';
 import { errorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -12,7 +12,7 @@ export default function ReportForm() {
 
   const [categories, setCategories] = useState([]);
   const [categoryMap, setCategoryMap] = useState({});
-  const [lines, setLines] = useState([]);
+  // const [lines, setLines] = useState([]);
 
   const [selectedCategory, setSelectedCategory] = useState('');
   const [description, setDescription] = useState('');
@@ -33,7 +33,7 @@ export default function ReportForm() {
       categories.forEach((c) => { map[c.key] = c; });
       setCategoryMap(map);
     }).catch(() => { });
-    linesApi.list().then(({ lines }) => setLines(lines)).catch(() => { });
+    // linesApi.list().then(({ lines }) => setLines(lines)).catch(() => { });
   }, []);
 
   function resetForm() {
@@ -157,30 +157,30 @@ export default function ReportForm() {
       <div className="section">
         <div className="card">
           <div className="field">
-            <label>Severity</label>
-            <div className="row2">
-              <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
-                <option value="low">Low — minor inconvenience</option>
-                <option value="medium">Medium — noticeable impact</option>
-                <option value="high">High — safety/access risk</option>
-              </select>
-              <select value={line} onChange={(e) => setLine(e.target.value)}>
-                <option value="">Line / route (optional)</option>
-                {lines.map((l) => <option key={l._id} value={l.name}>{l.name}</option>)}
-                <option value="Other">Other</option>
-              </select>
+            <div className="grid sm:grid-cols-1 lg:grid-cols-2 gap-2">
+              <div className="field">
+                <label>Severity</label>
+                <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
+                  <option value="low">Low — minor inconvenience</option>
+                  <option value="medium">Medium — noticeable impact</option>
+                  <option value="high">High — safety/access risk</option>
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="locationInput">Location</label>
+                <input
+                className="h-10"
+                  id="locationInput"
+                  type="text"
+                  value={locationLabel}
+                  onChange={(e) => setLocationLabel(e.target.value)}
+                  placeholder="Station, stop, or landmark"
+                />
+              </div>
             </div>
           </div>
-          <div className="field">
-            <label htmlFor="locationInput">Location</label>
-            <input
-              id="locationInput"
-              type="text"
-              value={locationLabel}
-              onChange={(e) => setLocationLabel(e.target.value)}
-              placeholder="Station, stop, or landmark"
-            />
-          </div>
+
           <div className="field">
             <label>Photo (optional)</label>
             <label className="btn btn-outline btn-block" htmlFor="photoInput" style={{ cursor: 'pointer' }}>📷 Add photo</label>
